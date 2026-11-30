@@ -4,12 +4,17 @@ run() {
     g++ -std=c++23 -O0 -g -Wall -Wextra -Wshadow -fsanitize=address,undefined -I "$HOME/acl" "${src}" -o "${exe}" && "./${exe}"
 }
 # 2026/10/24 入出力を早くするやつを追記
+# 2026/11/30 指定した分の問題を作る
 mkabc() {
-    if [ $# -ne 1 ]; then
+    if [ $# -lt 1 ] || [ $# -gt 2 ]; then
     return 1
     fi
     local dir="${HOME}/work/cpp-study/abc"
-    local alphabet=({a..g})
+    local end_char="${2:-g}";
+    if [[ ! "${end_char}" =~ ^[a-z]$ ]]; then
+    return 1
+    fi
+    local alphabet=($(eval echo {a..${end_char}}))
     local contest="abc$1"
     for ((i=0; i<${#alphabet[@]}; i++))
     do
@@ -36,22 +41,28 @@ EOF
 }
 _move_problem() {
     local step="${1}"
-    if [[ ! "$(basename "${PWD}")" =~ ^abc[0-9]+_[a-g]$ ]]; then
+    if [[ ! "$(basename "${PWD}")" =~ ^abc[0-9]+_[a-z]$ ]]; then
     echo "ディレクトリが違います"
     return 1
     fi
     local current="$(basename "${PWD}")"
     local dif="${current: -1}"
-    if [[ ( "${dif}" == "g" && "${step}" -eq 1 ) || ( "${dif}" == "a" && "${step}" -eq -1 ) ]]; then
+    if [[ ( "${dif}" == "z" && "${step}" -eq 1 ) || ( "${dif}" == "a" && "${step}" -eq -1 ) ]]; then
     echo "次に行けません"
     else
-    local alphabet=({a..g})
-    cd ../
+    local alphabet=({a..z})
     for ((i=0; i<${#alphabet[@]}; i++))
     do
     if [[ "${dif}" == "${alphabet[i]}" ]]; then
-    local contest="$(basename "${PWD}")"
-    cd "${contest}_${alphabet[i+${step}]}"
+    local next_index=$((i + step))
+    local contest="${current%_*}"
+    local target="${contest}_${alphabet[next_index]}"
+    if [[ ! -d "../${target}" ]]; then
+    echo "次の問題がありません"
+    return 1
+    fi
+    cd ../
+    cd "${target}" || return 1
     code main.cpp
     break
     fi
@@ -62,7 +73,7 @@ next() {
     _move_problem "${1:-1}"
 }
 prev() {
-    _move_problem "${1:--1}"
+    _move_problem "$((-${1:--1}))"
 }
 mkd() {
     mkdir -p "${1}"
