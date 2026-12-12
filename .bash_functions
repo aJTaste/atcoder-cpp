@@ -191,21 +191,29 @@ youtube() {
     local filename="$2"
     local format="wav"
     local output_dir="$HOME/work/tools/music"
-
-    if [ -n "$3" ] && [ "$3" = "mp3" ]; then
-        format="mp3"
+    if [ -n "$3" ] && { [ "$3" = "mp3" ] || [ "$3" = "mp4" ]; }; then
+        format="$3"
     fi
     local output_template="%(title)s.%(ext)s"
     if [ -n "$filename" ]; then
         output_template="${filename}.%(ext)s"
     fi
-    yt-dlp -f "ba*/ba/b" \
-        --remote-components ejs:github \
-        -x \
-        --audio-format "$format" \
-        --audio-quality 0 \
-        -P "$output_dir" \
-        -o "$output_template" \
-        "$url"
-}
 
+    if [ "$format" = "mp4" ]; then
+        yt-dlp -f "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b" \
+            --merge-output-format mp4 \
+            --remote-components ejs:github \
+            -P "$output_dir" \
+            -o "$output_template" \
+            "$url"
+    else
+        yt-dlp -f "ba*/ba/b" \
+            --remote-components ejs:github \
+            -x \
+            --audio-format "$format" \
+            --audio-quality 0 \
+            -P "$output_dir" \
+            -o "$output_template" \
+            "$url"
+    fi
+}
