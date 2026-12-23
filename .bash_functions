@@ -179,7 +179,7 @@ previ() {
 
 # 2026/10/23(0時回ってるからほぼ24) ovmsの起動と停止コマンドを作る（エイリアスで良いのでは？）
 ovms() {
-    ~/bin/start-ovms.sh
+    ~/bin/start-ovms.sh "$@"
 }
 ovstop() {
     ~/bin/stop-ovms.sh
